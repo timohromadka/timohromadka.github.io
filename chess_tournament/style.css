@@ -295,3 +295,16 @@ th[data-tip]:hover { text-decoration: underline; text-underline-offset: 3px; }
   border: 6px solid transparent; border-top-color: var(--ink);
 }
 .tip.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--ink); }
+
+/* ---------- projector: tiebreak note and final standings ---------- */
+.disp .tbnote { font-size: 1vw; line-height: 1.35; margin: 1.6vh 0 0; max-width: 40ch; }
+.final h1 { margin: 0; font-weight: 800; font-size: 3.6vw; letter-spacing: -.045em; line-height: .9; }
+.final .issue { font-size: 1.2vw; margin: 1.2vh 0 2.4vh; }
+.final-table th { font-size: .7em; padding: .5em .6em; }
+.final-table td { padding: .35em .6em; }
+.final-table tbody tr:first-child td { font-weight: 800; }
+.final .legend { font-size: .95vw; margin: 2vh 0 0; }
+.final ul.legend { list-style: none; padding: 0; margin-top: .8vh; columns: 2; column-gap: 3vw; }
+.final ul.legend li { break-inside: avoid; margin-bottom: .5vh; }
+.present { margin: 0 0 28px; }
+.final-table.tight td { padding: .12em .6em; line-height: 1.35; }

@@ -346,15 +346,30 @@
     bh1: 'Buchholz Cut-1: Buchholz with the lowest single contribution left out, so one weak opponent counts less.',
     bh: "Buchholz: the sum of all your opponents' scores. A round without a game counts as your own score.",
     sb: "Sonneborn-Berger: the scores of the opponents you beat, plus half the scores of those you drew.",
+    de: 'Direct encounter: among players still tied, the points they scored against each other. Blank when it was not needed.',
     win: 'Wins: games won over the board. Forfeit wins are not counted.',
     perf: 'Performance rating: the rating your results suggest, from games played against rated opponents (FIDE method).',
     round: n => `Round ${n}: opponent's current rank, your colour (w/b) and the result: + win, = draw, − loss, f forfeit, · not finished.`,
   };
 
-  function standingsTable(compact, state) {
+  // one-line explanations for the projector, in plain words
+  const TB_EXPLAIN = {
+    bh1: 'Buchholz Cut-1: the total score of everyone you played, leaving out your weakest opponent. Tougher opposition ranks higher.',
+    bh: 'Buchholz: the total score of everyone you played. Tougher opposition ranks higher.',
+    sb: 'Sonneborn-Berger: the scores of the opponents you beat, plus half the scores of those you drew.',
+    de: 'Direct encounter: among the tied players, who scored more in their games against each other.',
+    win: 'Wins: the number of games won over the board.',
+  };
+  const LEGEND = {
+    pts: 'Pts = points (win 1, draw ½, loss 0)', elo: 'Elo = rating at registration',
+    perf: 'Perf = performance rating from these results',
+    round: 'R1, R2 … = opponent\'s final place, colour (w/b) and result: + win, = draw, − loss, f forfeit',
+  };
+
+  function standingsTable(compact, state, full) {
     state = state || S;
     const rows = E.standings(state);
-    const tbs = S.tiebreaks.filter(t => t.on && t.k !== 'de').map(t => t.k);
+    const tbs = S.tiebreaks.filter(t => t.on && (full || t.k !== 'de')).map(t => t.k);
     const n = S.rounds.filter(r => r.status !== 'pairing').length;
     const rankOf = {};
     rows.forEach(r => { rankOf[r.id] = r.rank; });
@@ -363,7 +378,8 @@
       return `<table><thead><tr><th>#</th><th>Name</th><th class="r pts">Pts</th>${k ? `<th class="r">${E.TB_SHORT[k]}</th>` : ''}</tr></thead><tbody>
         ${rows.map(r => `<tr class="${r.withdrawn ? 'out' : ''}"><td>${r.rank}</td><td class="name">${esc(r.name)}</td>
           <td class="r pts">${pts(r.score) || '0'}</td>${k ? `<td class="r">${pts(r.tb[k])}</td>` : ''}</tr>`).join('')}
-        </tbody></table>`;
+        </tbody></table>
+        ${k ? `<p class="tbnote"><b>${E.TB_SHORT[k]}</b> = ${esc(TB_EXPLAIN[k])} It separates players on equal points.</p>` : ''}`;
     }
     let rh = '';
     for (let i = 0; i < n; i++) rh += `<th data-tip="${esc(TIPS.round(i + 1))}">R${i + 1}</th>`;
@@ -395,10 +411,32 @@
     return `
       <h2>${S.status === 'finished' ? 'Final standings' : 'Standings'}</h2>
       <p class="note">${note} Hover over a column heading to see what it means.</p>
+      ${S.status === 'finished' ? `<div class="actions present">
+        <span class="progress">Projector shows ${S.presentFinal === false ? 'the last round' : 'the full final standings'}</span>
+        <button class="btn ${S.presentFinal === false ? 'solid' : ''}" data-act="present" data-v="${S.presentFinal === false ? 1 : 0}">
+          ${S.presentFinal === false ? 'Present final standings' : 'Show last round instead'}</button>
+        <button class="btn" data-act="display">Open projector window</button></div>` : ''}
       ${standingsTable(false)}`;
   }
 
   /* ---------- display ---------- */
+
+  function viewFinal() {
+    const rows = E.standings(S).length;
+    const tbs = S.tiebreaks.filter(t => t.on).map(t => t.k);
+    const legend = [LEGEND.pts, LEGEND.elo, ...tbs.map(k => `${E.TB_SHORT[k]} = ${TB_EXPLAIN[k]}`), LEGEND.perf, LEGEND.round];
+    // shrink the type so the whole table fits on one screen
+    // big fields get tighter rows so the type can stay larger
+    const tight = rows > 16;
+    const size = `min(1.5vw, ${((tight ? 31 : 27) / (rows + 1)).toFixed(2)}vh)`;
+    return `<div class="final">
+      <h1>Final standings</h1>
+      <p class="issue">${esc(S.name || 'Chess Tournament')} · ${plural(S.rounds.length, 'round')} · ${S.format === 'rr' ? 'Round robin' : 'Swiss system'} · Time control ${tc()}</p>
+      <div class="final-table${tight ? ' tight' : ''}" style="font-size:${size}">${standingsTable(false, S, true)}</div>
+      <p class="legend">Ranked by points, then ${tbs.map(k => E.TB_SHORT[k]).join(', then ') || 'rating'}.</p>
+      <ul class="legend">${legend.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+    </div>`;
+  }
 
   function viewDisplay() {
     let left;
@@ -438,6 +476,7 @@
     const corner = projector
       ? (document.fullscreenElement ? '' : '<button class="btn small exit" data-act="fullscreen">Full screen</button>')
       : '<button class="btn small exit" data-act="exit">Exit display</button>';
+    if (S.status === 'finished' && S.presentFinal !== false) return corner + viewFinal();
     return `${corner}
       <div class="disp"><div>${left}</div>
       <div>${started() ? `<h3>${heading}</h3>${standingsTable(true, sub)}` : ''}</div></div>`;
@@ -482,7 +521,9 @@
       With a projector as an extended screen, the display button opens a separate projector window: drag it to the
       projector and click Full screen (or double-click it). It stays there and follows along as you add players and
       enter results on your own screen; its standings update each time you submit a round.
-      On a single screen, Esc switches this window between the display and the normal view.</p>
+      On a single screen, Esc switches this window between the display and the normal view.
+      The standings on the display explain the tiebreak they show. When the tournament is finished, the display shows the full final
+      table with every column and a key; the Standings tab can switch it back to the last round.</p>
       <div class="actions"><button class="btn solid" data-act="close">Close</button></div>
     </dialog>
     <dialog id="dlg-data">
@@ -664,6 +705,7 @@
       }
       case 'fullscreen': document.documentElement.requestFullscreen().catch(() => {}); break;
       case 'exit': setDisplay(false); break;
+      case 'present': S.presentFinal = d.v === '1'; commit(); break;
       case 'export': exportFile(); break;
       case 'import': document.getElementById('file').click(); break;
       case 'quit':
@@ -733,7 +775,7 @@
         r.status = 'done'; S.status = 'running'; E.newRound(S); ui.view = null; commit(); window.scrollTo(0, 0); break;
       case 'finish':
         if (!E.roundComplete(r)) return;
-        r.status = 'done'; S.status = 'finished'; ui.tab = 'standings'; commit(); window.scrollTo(0, 0); break;
+        r.status = 'done'; S.status = 'finished'; S.presentFinal = true; ui.tab = 'standings'; commit(); window.scrollTo(0, 0); break;
     }
   });
 
