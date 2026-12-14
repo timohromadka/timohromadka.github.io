@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3-Style Commutator Finder &amp; Trainer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>3-Style Commutator Finder</h1>
+      <p class="subtitle">Pick a buffer and two targets, and get every commutator up to 3 setup moves deep, ranked by how easy it is to turn.</p>
+    </div>
+    <div class="topbar-right">
+      <button id="btn-practice" title="Drill random cases on your buffer">Practice mode</button>
+      <div id="engine-status" class="engine-status">Starting engine…</div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ============ LEFT: cube & selection ============ -->
+    <section class="panel cube-panel">
+      <div class="segmented" id="mode-switch" role="tablist" aria-label="Piece type">
+        <button data-mode="corners">Corners</button>
+        <button data-mode="edges">Edges</button>
+        <button data-mode="double" title="Cycle 3 corners and 3 edges with one algorithm">Corners + Edges</button>
+      </div>
+
+      <div id="slots" class="slots"></div>
+      <p class="hint" id="pick-hint"></p>
+
+      <div id="net"></div>
+
+      <div class="row orientation">
+        <label>Top <select id="top-color"></select></label>
+        <label>Front <select id="front-color"></select></label>
+        <span class="rotate-buttons" title="Rotate the whole cube (changes which colour is where; buffers stay at the same position)">
+          <button data-rot="x">x</button><button data-rot="x'">x'</button>
+          <button data-rot="y">y</button><button data-rot="y'">y'</button>
+          <button data-rot="z">z</button><button data-rot="z'">z'</button>
+        </span>
+      </div>
+
+      <div class="viewer">
+        <div id="cube3d"></div>
+        <div class="player">
+          <div id="player-title" class="player-title">Click a result to preview it</div>
+          <div id="player-moves" class="player-moves"></div>
+          <div class="player-controls">
+            <button id="pl-reset" title="Back to the case">⏮</button>
+            <button id="pl-back" title="Step back">◀</button>
+            <button id="pl-play" title="Play / pause">▶</button>
+            <button id="pl-fwd" title="Step forward">▶|</button>
+            <label class="speed">speed <input id="pl-speed" type="range" min="80" max="600" value="260"></label>
+            <button id="pl-view" title="Reset camera">⟲ view</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RIGHT: options & results ============ -->
+    <section class="panel results-panel">
+      <div id="practice" class="practice" hidden>
+        <div class="practice-head">
+          <div>
+            <div class="practice-label">Practice: recall the commutator for</div>
+            <div id="pr-case" class="practice-case">—</div>
+          </div>
+          <div id="pr-timer" class="practice-timer">0.0</div>
+        </div>
+        <div class="practice-buttons">
+          <button id="pr-next" class="primary">Next case <kbd>N</kbd></button>
+          <button id="pr-reveal">Reveal <kbd>Space</kbd></button>
+          <button id="pr-got" class="ok">Knew it <kbd>1</kbd></button>
+          <button id="pr-miss" class="bad">Didn't <kbd>2</kbd></button>
+          <button id="pr-reset" class="link">reset stats</button>
+        </div>
+        <div id="pr-stats" class="hint"></div>
+      </div>
+      <div class="options">
+        <label class="switch" title="Pure: the algorithm moves ONLY the selected pieces">
+          <input type="checkbox" id="opt-pure" checked>
+          <span class="slider"></span>
+          <span id="pure-label">Pure only</span>
+        </label>
+        <label>Max setup moves
+          <select id="opt-depth">
+            <option value="0">0</option><option value="1">1</option>
+            <option value="2">2</option><option value="3" selected>3</option>
+          </select>
+        </label>
+        <span class="families">
+          <label title="U R F D L B"><input type="checkbox" checked disabled> Face</label>
+          <label title="u r f d l b (Uw Rw ...)"><input type="checkbox" id="fam-wide" checked> Wide</label>
+          <label title="M E S"><input type="checkbox" id="fam-slice" checked> Slice</label>
+        </span>
+        <button id="btn-search" class="primary">Find algorithms</button>
+      </div>
+      <div id="pure-note" class="hint"></div>
+      <div id="search-stats" class="search-stats"></div>
+
+      <details id="scoring" class="scoring">
+        <summary>How results are ranked <span class="muted">(click to view and edit the weights)</span></summary>
+        <div class="scoring-body">
+          <p>Each algorithm gets an <b>ergonomic score</b>. <b>Lower is better.</b> Algorithms are first simplified (moves cancelled and merged), then scored:</p>
+          <pre class="formula">score = Σ moveCost  +  regripPenalty × regrips
+
+moveCost = letterCost × (half turn ? halfTurnMultiplier : 1)
+                      × (prime ? primeMultiplier : 1)</pre>
+          <p>A <b>regrip</b> is counted each time the algorithm switches between <b>R/L/M/r/l</b>-axis moves and
+            <b>F/B/S/f/b</b>-axis moves. Those usually need a different grip, while U/D/E/u/d moves work from either grip.
+            Ties are broken by fewer moves, then by fewer setup moves.</p>
+          <div id="weights-table" class="weights-table"></div>
+          <div class="row">
+            <label>Half-turn multiplier <input type="number" step="0.1" min="0" id="w-half"></label>
+            <label>Prime multiplier <input type="number" step="0.1" min="0" id="w-prime"></label>
+            <label>Regrip penalty <input type="number" step="0.1" min="0" id="w-regrip"></label>
+            <button id="w-reset">Reset defaults</button>
+          </div>
+        </div>
+      </details>
+
+      <div id="results" class="results"></div>
+      <button id="btn-more" class="more" hidden>Show more</button>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

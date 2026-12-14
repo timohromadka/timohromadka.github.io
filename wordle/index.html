@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wordlab · Wordle player and solver</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<header>
+  <div class="hdr-left">
+    <button class="icon-btn" id="btn-help" title="How to play">?</button>
+    <button class="icon-btn" id="btn-new" title="New game">＋</button>
+  </div>
+  <h1>Wordlab</h1>
+  <div class="hdr-right">
+    <button class="pill" id="btn-reveal" title="Peek at the answer">👁 <span id="reveal-text">Answer</span></button>
+    <label class="switch" title="Turn on analysis">
+      <input type="checkbox" id="compute-toggle"><span class="slider"></span>
+      <span class="switch-label">Compute mode</span>
+    </label>
+  </div>
+</header>
+
+<main id="layout">
+  <section id="game-col">
+    <div id="board"></div>
+    <div id="keyboard"></div>
+  </section>
+
+  <section id="panel">
+    <nav class="tabs">
+      <button data-tab="analysis" class="active">Analysis</button>
+      <button data-tab="list">Word list</button>
+      <button data-tab="map">3D map</button>
+    </nav>
+    <div class="tab-body" id="tab-analysis"></div>
+    <div class="tab-body hidden" id="tab-list">
+      <div class="list-controls">
+        <input id="list-search" placeholder="Filter words…" autocomplete="off" maxlength="5">
+        <label><input type="checkbox" id="list-guessonly" checked> Show guess-only words</label>
+      </div>
+      <div id="list-body"></div>
+    </div>
+    <div class="tab-body hidden" id="tab-map">
+      <div class="map-controls">
+        <input id="map-search" placeholder="Find a word…" autocomplete="off" maxlength="5">
+        <button id="map-find">Find</button>
+        <button id="map-focus">Focus remaining</button>
+        <button id="map-reset">Reset view</button>
+        <label><input type="checkbox" id="map-nb"> Nearby words</label>
+        <label><input type="checkbox" id="map-elim" checked> Eliminated</label>
+        <label><input type="checkbox" id="map-go" checked> Guess-only</label>
+        <label><input type="checkbox" id="map-rotate"> Auto-rotate</label>
+        <label>Label when ≤ <input type="number" id="map-thresh" value="500" min="0" max="5000" step="50"></label>
+      </div>
+      <div id="map-wrap">
+        <div id="map-info"></div>
+        <div class="map-legend">
+          <span><i style="background:#5fd38d"></i>Possible answer</span>
+          <span><i style="background:#e0b341"></i>Fits clues, guess-only</span>
+          <span><i style="background:#5a5d66"></i>Eliminated</span>
+          <span><i style="background:#ffffff"></i>Your guesses</span>
+          <span><i style="background:#ff6ad5"></i>Searched</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toasts"></div>
+<div id="tooltip" class="tooltip hidden"></div>
+
+<div class="modal hidden" id="modal-new">
+  <div class="modal-card">
+    <button class="close" data-close>×</button>
+    <h2>New game</h2>
+    <div class="setting">
+      <div class="setting-t">Allowed guesses</div>
+      <label><input type="radio" name="guess-set" value="all" checked> All 12,972 accepted words</label>
+      <label><input type="radio" name="guess-set" value="answers"> Only the 2,315 possible answers</label>
+    </div>
+    <button class="big-btn" id="new-random">🎲 Random word</button>
+    <div class="divider">or choose the answer for a friend</div>
+    <div class="secret-row">
+      <input id="new-secret" type="password" maxlength="5" placeholder="5-letter word" autocomplete="off">
+      <button class="icon-btn" id="secret-eye" title="Show / hide">👁</button>
+    </div>
+    <button class="big-btn" id="new-custom">Start with this word</button>
+    <p class="hint">The word is hidden once the game starts. Use the 👁 Answer button to peek.</p>
+    <p class="err" id="new-err"></p>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal-help">
+  <div class="modal-card">
+    <button class="close" data-close>×</button>
+    <h2>How to play</h2>
+    <p>Guess the hidden five-letter word in six tries. After each guess the tiles show how close you were:</p>
+    <div class="help-ex"><div class="tile mini correct">W</div><span>right letter, right spot</span></div>
+    <div class="help-ex"><div class="tile mini present">O</div><span>in the word, wrong spot</span></div>
+    <div class="help-ex"><div class="tile mini absent">R</div><span>not in the word</span></div>
+    <h3>Compute mode</h3>
+    <p>Shows how many answers are still possible, the best guesses by <b>expected remaining answers</b>
+      (lower is better), how your guess ranks among all 12,972 allowed guesses, and how much
+      information each guess actually gave you (bits = log₂ of how much the list shrank).</p>
+    <p>The <b>3D map</b> places similar words (letters in the same positions, shared letters) near
+      each other. Drag to rotate, scroll to zoom, right-drag to pan.</p>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
