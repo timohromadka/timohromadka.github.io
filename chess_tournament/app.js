@@ -415,7 +415,7 @@
 
   /* ---------- display ---------- */
 
-  // the final table on the projector: rank, name, points, BH-1, BH, wins and every round
+  // the final table on the projector: rank, name, points, BH-1, wins and every round
   function finalTable() {
     const rows = E.standings(S);
     const n = S.rounds.length;
@@ -425,13 +425,13 @@
     let rh = '';
     for (let i = 0; i < n; i++) rh += `<th class="minor">R${i + 1}</th>`;
     return `<table><thead><tr><th class="minor">#</th><th>Name</th><th class="r pts">Pts</th>
-        <th class="r minor">BH-1</th><th class="r minor">BH</th><th class="r minor">W</th>${rh}</tr></thead>
+        <th class="r minor">BH-1</th><th class="r minor wcol">W</th>${rh}</tr></thead>
       <tbody>${rows.map(r => {
         let rc = '';
         for (let i = 0; i < n; i++) rc += `<td class="minor">${roundCell(r, i, rankOf)}</td>`;
         return `<tr class="${r.withdrawn ? 'out' : ''}"><td class="minor">${r.rank}</td><td class="name">${esc(r.name)}</td>
           <td class="r pts">${pts(r.score) || '0'}</td>
-          <td class="r minor">${tb(r, 'bh1')}</td><td class="r minor">${tb(r, 'bh')}</td><td class="r minor">${tb(r, 'win')}</td>${rc}</tr>`;
+          <td class="r minor">${tb(r, 'bh1')}</td><td class="r minor wcol">${tb(r, 'win')}</td>${rc}</tr>`;
       }).join('')}</tbody></table>`;
   }
 
