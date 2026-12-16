@@ -297,14 +297,16 @@ th[data-tip]:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tip.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--ink); }
 
 /* ---------- projector: tiebreak note and final standings ---------- */
-.disp .tbnote { font-size: 1vw; line-height: 1.35; margin: 1.6vh 0 0; max-width: 40ch; }
+.disp .tbnote { font-size: .8vw; line-height: 1.35; margin: 1.6vh 0 0; max-width: 46ch; }
 .final h1 { margin: 0; font-weight: 800; font-size: 3.6vw; letter-spacing: -.045em; line-height: .9; }
 .final .issue { font-size: 1.2vw; margin: 1.2vh 0 2.4vh; }
-.final-table th { font-size: .7em; padding: .5em .6em; }
-.final-table td { padding: .35em .6em; }
-.final-table tbody tr:first-child td { font-weight: 800; }
-.final .legend { font-size: .95vw; margin: 2vh 0 0; }
-.final ul.legend { list-style: none; padding: 0; margin-top: .8vh; columns: 2; column-gap: 3vw; }
-.final ul.legend li { break-inside: avoid; margin-bottom: .5vh; }
+.final-table th { font-size: .62em; padding: .5em .7em; }
+.final-table td { padding: .3em .7em; }
+.final-table td.name { font-weight: 600; }
+.final-table td.pts { font-size: 1.45em; font-weight: 900; line-height: 1.1; }
+.final-table th.pts { font-size: .8em; }
+.final-table td.minor { font-size: .78em; }
+.final-table tbody tr:first-child td.name { font-weight: 800; }
+.final-table.tight td { padding: .1em .7em; line-height: 1.3; }
+.final .legend { font-size: .75vw; margin: 1.8vh 0 0; }
 .present { margin: 0 0 28px; }
-.final-table.tight td { padding: .12em .6em; line-height: 1.35; }

@@ -346,7 +346,6 @@
     bh1: 'Buchholz Cut-1: Buchholz with the lowest single contribution left out, so one weak opponent counts less.',
     bh: "Buchholz: the sum of all your opponents' scores. A round without a game counts as your own score.",
     sb: "Sonneborn-Berger: the scores of the opponents you beat, plus half the scores of those you drew.",
-    de: 'Direct encounter: among players still tied, the points they scored against each other. Blank when it was not needed.',
     win: 'Wins: games won over the board. Forfeit wins are not counted.',
     perf: 'Performance rating: the rating your results suggest, from games played against rated opponents (FIDE method).',
     round: n => `Round ${n}: opponent's current rank, your colour (w/b) and the result: + win, = draw, − loss, f forfeit, · not finished.`,
@@ -354,22 +353,17 @@
 
   // one-line explanations for the projector, in plain words
   const TB_EXPLAIN = {
-    bh1: 'Buchholz Cut-1: the total score of everyone you played, leaving out your weakest opponent. Tougher opposition ranks higher.',
+    bh1: "the total score of everyone you played, minus the weakest opponent's score. Higher BH-1 = Tougher opponents",
     bh: 'Buchholz: the total score of everyone you played. Tougher opposition ranks higher.',
     sb: 'Sonneborn-Berger: the scores of the opponents you beat, plus half the scores of those you drew.',
     de: 'Direct encounter: among the tied players, who scored more in their games against each other.',
     win: 'Wins: the number of games won over the board.',
   };
-  const LEGEND = {
-    pts: 'Pts = points (win 1, draw ½, loss 0)', elo: 'Elo = rating at registration',
-    perf: 'Perf = performance rating from these results',
-    round: 'R1, R2 … = opponent\'s final place, colour (w/b) and result: + win, = draw, − loss, f forfeit',
-  };
 
-  function standingsTable(compact, state, full) {
+  function standingsTable(compact, state) {
     state = state || S;
     const rows = E.standings(state);
-    const tbs = S.tiebreaks.filter(t => t.on && (full || t.k !== 'de')).map(t => t.k);
+    const tbs = S.tiebreaks.filter(t => t.on && t.k !== 'de').map(t => t.k);
     const n = S.rounds.filter(r => r.status !== 'pairing').length;
     const rankOf = {};
     rows.forEach(r => { rankOf[r.id] = r.rank; });
@@ -379,7 +373,7 @@
         ${rows.map(r => `<tr class="${r.withdrawn ? 'out' : ''}"><td>${r.rank}</td><td class="name">${esc(r.name)}</td>
           <td class="r pts">${pts(r.score) || '0'}</td>${k ? `<td class="r">${pts(r.tb[k])}</td>` : ''}</tr>`).join('')}
         </tbody></table>
-        ${k ? `<p class="tbnote"><b>${E.TB_SHORT[k]}</b> = ${esc(TB_EXPLAIN[k])} It separates players on equal points.</p>` : ''}`;
+        ${k ? `<p class="tbnote"><b>${E.TB_SHORT[k]}</b> = ${esc(TB_EXPLAIN[k])}</p>` : ''}`;
     }
     let rh = '';
     for (let i = 0; i < n; i++) rh += `<th data-tip="${esc(TIPS.round(i + 1))}">R${i + 1}</th>`;
@@ -421,20 +415,36 @@
 
   /* ---------- display ---------- */
 
+  // the final table on the projector: rank, name, points, BH-1, BH, wins and every round
+  function finalTable() {
+    const rows = E.standings(S);
+    const n = S.rounds.length;
+    const rankOf = {};
+    rows.forEach(r => { rankOf[r.id] = r.rank; });
+    const tb = (r, k) => pts(r.tb[k]) || '0';
+    let rh = '';
+    for (let i = 0; i < n; i++) rh += `<th class="minor">R${i + 1}</th>`;
+    return `<table><thead><tr><th class="minor">#</th><th>Name</th><th class="r pts">Pts</th>
+        <th class="r minor">BH-1</th><th class="r minor">BH</th><th class="r minor">W</th>${rh}</tr></thead>
+      <tbody>${rows.map(r => {
+        let rc = '';
+        for (let i = 0; i < n; i++) rc += `<td class="minor">${roundCell(r, i, rankOf)}</td>`;
+        return `<tr class="${r.withdrawn ? 'out' : ''}"><td class="minor">${r.rank}</td><td class="name">${esc(r.name)}</td>
+          <td class="r pts">${pts(r.score) || '0'}</td>
+          <td class="r minor">${tb(r, 'bh1')}</td><td class="r minor">${tb(r, 'bh')}</td><td class="r minor">${tb(r, 'win')}</td>${rc}</tr>`;
+      }).join('')}</tbody></table>`;
+  }
+
   function viewFinal() {
     const rows = E.standings(S).length;
-    const tbs = S.tiebreaks.filter(t => t.on).map(t => t.k);
-    const legend = [LEGEND.pts, LEGEND.elo, ...tbs.map(k => `${E.TB_SHORT[k]} = ${TB_EXPLAIN[k]}`), LEGEND.perf, LEGEND.round];
-    // shrink the type so the whole table fits on one screen
-    // big fields get tighter rows so the type can stay larger
+    // shrink the type so the whole table fits on one screen; big fields get tighter rows
     const tight = rows > 16;
-    const size = `min(1.5vw, ${((tight ? 31 : 27) / (rows + 1)).toFixed(2)}vh)`;
+    const size = `min(1.6vw, ${((tight ? 30 : 26) / (rows + 1)).toFixed(2)}vh)`;
     return `<div class="final">
       <h1>Final standings</h1>
       <p class="issue">${esc(S.name || 'Chess Tournament')} · ${plural(S.rounds.length, 'round')} · ${S.format === 'rr' ? 'Round robin' : 'Swiss system'} · Time control ${tc()}</p>
-      <div class="final-table${tight ? ' tight' : ''}" style="font-size:${size}">${standingsTable(false, S, true)}</div>
-      <p class="legend">Ranked by points, then ${tbs.map(k => E.TB_SHORT[k]).join(', then ') || 'rating'}.</p>
-      <ul class="legend">${legend.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+      <div class="final-table${tight ? ' tight' : ''}" style="font-size:${size}">${finalTable()}</div>
+      <p class="legend"><b>BH-1</b> = ${esc(TB_EXPLAIN.bh1)}</p>
     </div>`;
   }
 
